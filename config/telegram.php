@@ -39,7 +39,10 @@ return [
             'allowed_updates' => null,
             'commands' => [
                 App\Telegram\Commands\StartCommand::class,
+                App\Telegram\Commands\InfoCommand::class,
                 App\Telegram\Commands\StatusCommand::class,
+                App\Telegram\Commands\UsersCommand::class,
+                App\Telegram\Commands\AddUserCommand::class,
             ],
         ],
 
@@ -213,6 +216,36 @@ return [
         // 'start' => Acme\Project\Commands\StartCommand::class,
         // 'stop' => Acme\Project\Commands\StopCommand::class,
         // 'status' => Acme\Project\Commands\StatusCommand::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Admin User IDs [Optional]
+    |--------------------------------------------------------------------------
+    |
+    | Telegram user IDs allowed to run administrative commands such as /users.
+    | Read from TELEGRAM_ADMIN_IDS as a comma separated list. When it is empty
+    | the allow-list is not enforced (development only - never in production).
+    |
+    */
+    'admin_ids' => array_values(array_filter(array_map(
+        static fn (string $id): int => (int) $id,
+        array_filter(array_map('trim', explode(',', (string) env('TELEGRAM_ADMIN_IDS', ''))))
+    ))),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Conversations [Optional]
+    |--------------------------------------------------------------------------
+    |
+    | Multi-step bot flows (for example /adduser) keep their state in the cache
+    | between updates. `ttl` is the number of seconds an idle conversation stays
+    | alive before it is dropped, so abandoned flows clean themselves up.
+    |
+    */
+    'conversations' => [
+        'cache_key_prefix' => 'telegram:conversation:',
+        'ttl' => (int) env('TELEGRAM_CONVERSATION_TTL', 900),
     ],
 
     /*

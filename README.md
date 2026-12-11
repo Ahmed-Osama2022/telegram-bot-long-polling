@@ -111,7 +111,15 @@ app/
 └─ Telegram/
    ├─ Commands/                          # bot commands registered in config/telegram.php
    │  ├─ StartCommand.php
-   │  └─ StatusCommand.php
+   │  ├─ InfoCommand.php
+   │  ├─ StatusCommand.php
+   │  ├─ UsersCommand.php
+   │  └─ AddUserCommand.php
+   ├─ Conversations/                     # multi-step flows (state kept in cache)
+   │  ├─ AddUserConversation.php
+   │  └─ ConversationStore.php
+   ├─ Support/
+   │  └─ AdminGate.php                   # TELEGRAM_ADMIN_IDS allow-list
    ├─ UpdateHandler.php                  # routes an update to commands / replies
    ├─ LongPolling.php                    # the getUpdates loop (callback driven)
    └─ OffsetStore.php                    # persists the update offset
@@ -124,8 +132,30 @@ generic `app/Commands` directory, which would compete with the console one.
 ### Commands
 
 - `/start` — welcome message.
+- `/info` — bot identity and the list of commands.
 - `/status` — bot information (`getMe`).
+- `/users` — application users, newest first (name, email, phone).
+- `/adduser` — guided creation of a user (name → email → phone → password → confirm).
 - `/help` — generated list of available commands (built into the SDK).
+
+`/users` and `/adduser` expose or modify personal data, so set
+`TELEGRAM_ADMIN_IDS` (comma separated Telegram user IDs) to limit who can run
+them. When the list is empty the check is skipped — fine locally, not for
+production.
+
+### Guided flows (`/adduser`)
+
+Telegram updates are stateless, so `/adduser` stores its progress in the cache
+under `telegram:conversation:{chat_id}` (see `TELEGRAM_CONVERSATION_TTL`,
+default 900s). Each answer is validated with the same rules the default Laravel
+registration uses (`required`, `max:255`, `lowercase`, `email`,
+`unique:users`, `Password::defaults()`), including password confirmation.
+
+- Errors are reported immediately and the same question is asked again.
+- `/skip` leaves the phone empty, `/cancel` aborts and forgets everything.
+- The plain password is never cached — only its hash, which is checked against
+  the confirmation entry.
+- Other commands (`/start`, `/help`, ...) keep working mid-flow.
 
 Plain text messages are echoed back as a starting point.
 

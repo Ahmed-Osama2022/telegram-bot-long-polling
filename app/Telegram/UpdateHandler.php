@@ -2,6 +2,7 @@
 
 namespace App\Telegram;
 
+use App\Telegram\Conversations\AddUserConversation;
 use Illuminate\Support\Collection;
 use Telegram\Bot\Api;
 use Telegram\Bot\Objects\Update;
@@ -15,6 +16,10 @@ use Telegram\Bot\Objects\Update;
  */
 class UpdateHandler
 {
+  public function __construct(private AddUserConversation $addUser)
+  {
+  }
+
   /**
    * Handle one update using the given bot instance.
    */
@@ -33,6 +38,18 @@ class UpdateHandler
 
     if ($message->isEmpty()) {
       return;
+    }
+
+    $chatId = (int) data_get($message->get('chat'), 'id');
+    $senderId = (int) data_get($message->get('from'), 'id');
+    $text = $message->get('text');
+
+    // A running conversation gets the first look at each message: it consumes
+    // plain text and /cancel, and leaves every other command to the bus below.
+    if (is_string($text) && $this->addUser->isActive($chatId)) {
+      if ($this->addUser->handle($telegram, $chatId, $senderId, $text)) {
+        return;
+      }
     }
 
     // Slash commands are resolved by the SDK command bus, which maps them to
@@ -76,7 +93,6 @@ class UpdateHandler
 
     $payload = [
       'chat_id' => $chatId,
-      // 'text' => "You said: {$text}",
       'text' => "You said: {$text}, This is unknown command!\n\nPlease use the available commands!\nYou can show them with the /help command",
 
     ];

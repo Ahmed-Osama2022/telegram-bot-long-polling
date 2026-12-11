@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Telegram\Conversations\AddUserConversation;
 use App\Telegram\UpdateHandler;
 use Mockery;
 use PHPUnit\Framework\TestCase;
@@ -20,6 +21,45 @@ class UpdateHandlerTest extends TestCase
     parent::tearDown();
   }
 
+  /**
+   * Build a handler whose add-user conversation is never active.
+   */
+  private function handler(): UpdateHandler
+  {
+    $conversation = Mockery::mock(AddUserConversation::class);
+    $conversation->shouldReceive('isActive')->andReturn(false);
+
+    return new UpdateHandler($conversation);
+  }
+
+  public function test_it_routes_text_to_an_active_conversation(): void
+  {
+    $update = new Update([
+      'update_id' => 13,
+      'message' => [
+        'message_id' => 3,
+        'text' => 'Sara',
+        'chat' => ['id' => 123, 'type' => 'private'],
+        'from' => ['id' => 9, 'is_bot' => false, 'first_name' => 'Admin'],
+      ],
+    ]);
+
+    $telegram = Mockery::mock(Api::class);
+    $telegram->shouldNotReceive('sendMessage');
+    $telegram->shouldNotReceive('processCommand');
+
+    $conversation = Mockery::mock(AddUserConversation::class);
+    $conversation->shouldReceive('isActive')->once()->with(123)->andReturn(true);
+    $conversation->shouldReceive('handle')
+      ->once()
+      ->with($telegram, 123, 9, 'Sara')
+      ->andReturn(true);
+
+    (new UpdateHandler($conversation))->handle($telegram, $update);
+
+    $this->addToAssertionCount(Mockery::getContainer()->mockery_getExpectationCount());
+  }
+
   public function test_it_echoes_plain_text_messages(): void
   {
     $update = new Update([
@@ -36,10 +76,15 @@ class UpdateHandlerTest extends TestCase
       ->once()
       ->with(Mockery::capture($payload));
 
-    (new UpdateHandler())->handle($telegram, $update);
+    $this->handler()->handle($telegram, $update);
 
     $this->assertSame(123, $payload['chat_id']);
-    $this->assertSame('You said: hello', $payload['text']);
+    $this->assertSame(
+      "You said: hello, This is unknown command!\n\n"
+        ."Please use the available commands!\n"
+        .'You can show them with the /help command',
+      $payload['text'],
+    );
     $this->assertSame(99, $payload['reply_to_message_id']);
   }
 
@@ -62,7 +107,7 @@ class UpdateHandlerTest extends TestCase
       ->once()
       ->with(Mockery::capture($handled));
 
-    (new UpdateHandler())->handle($telegram, $update);
+    $this->handler()->handle($telegram, $update);
 
     $this->assertSame($update, $handled);
   }
@@ -83,7 +128,7 @@ class UpdateHandlerTest extends TestCase
       ->once()
       ->with(Mockery::capture($payload));
 
-    (new UpdateHandler())->handle($telegram, $update);
+    $this->handler()->handle($telegram, $update);
 
     $this->assertSame(['callback_query_id' => 'callback-1'], $payload);
   }
