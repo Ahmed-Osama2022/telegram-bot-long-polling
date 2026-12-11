@@ -76,7 +76,9 @@ class UpdateHandler
 
     $payload = [
       'chat_id' => $chatId,
-      'text' => "You said: {$text}",
+      // 'text' => "You said: {$text}",
+      'text' => "You said: {$text}, This is unknown command!\n\nPlease use the available commands!\nYou can show them with the /help command",
+
     ];
 
     if ($message->get('message_id') !== null) {
@@ -92,6 +94,6 @@ class UpdateHandler
   private function isBotCommand(Collection $message): bool
   {
     return collect($message->get('entities', []))
-      ->contains(fn ($entity): bool => data_get($entity, 'type') === 'bot_command');
+      ->contains(fn($entity): bool => data_get($entity, 'type') === 'bot_command');
   }
 }
