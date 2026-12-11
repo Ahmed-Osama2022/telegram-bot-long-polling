@@ -132,7 +132,8 @@ generic `app/Commands` directory, which would compete with the console one.
 ### Commands
 
 - `/start` — welcome message.
-- `/info` — bot identity and the list of commands.
+- `/info` — bot identity, **your user ID / chat ID** and whether you have admin
+  access, plus the list of commands.
 - `/status` — bot information (`getMe`).
 - `/users` — application users, newest first (name, email, phone).
 - `/adduser` — guided creation of a user (name → email → phone → password → confirm).
@@ -142,6 +143,10 @@ generic `app/Commands` directory, which would compete with the console one.
 `TELEGRAM_ADMIN_IDS` (comma separated Telegram user IDs) to limit who can run
 them. When the list is empty the check is skipped — fine locally, not for
 production.
+
+A denied user is not left guessing: the refusal message points to `/info`, which
+prints their user ID and their current access status, so they can send that ID to
+the admin to be added.
 
 ### Guided flows (`/adduser`)
 

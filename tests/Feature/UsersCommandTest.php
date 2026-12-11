@@ -77,7 +77,7 @@ class UsersCommandTest extends TestCase
 
     $payload = $this->runCommand(senderId: 7);
 
-    $this->assertSame('⛔ You are not allowed to run this command.', $payload['text']);
+    $this->assertSame(AdminGate::DENIED_MESSAGE, $payload['text']);
   }
 
   public function test_it_allows_senders_inside_the_admin_list(): void

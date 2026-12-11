@@ -47,7 +47,8 @@ class UsersCommand extends Command
   {
     if (! $this->gate->allows($this->update)) {
       $this->replyWithMessage([
-        'text' => '⛔ You are not allowed to run this command.',
+        'text' => AdminGate::DENIED_MESSAGE,
+        'parse_mode' => 'HTML',
       ]);
 
       return;
